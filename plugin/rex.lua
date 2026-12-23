@@ -1,1 +1,1 @@
-require("rex").setup()
+require("rex.theme").setup()
