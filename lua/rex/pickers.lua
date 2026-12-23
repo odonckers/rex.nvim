@@ -53,7 +53,7 @@ function M.input(opts, done)
   end)
 end
 
-local function pick(spec, callback)
+function M.pick(spec, callback)
   if #spec.items == 0 then
     return vim.notify("No available " .. spec.title)
   end
@@ -94,7 +94,7 @@ function M.panes(title, callback, terminals_only)
   for _, item in ipairs(result.items) do
     pids[item.id], item.pid = item.pid, nil
   end
-  pick({ title = title, items = result.items }, function(choice)
+  M.pick({ title = title, items = result.items }, function(choice)
     callback(choice, pids[choice])
   end)
 end
@@ -128,7 +128,7 @@ function M.setup(opts)
     for i, window in ipairs(core.json({ "window", "ls", "-s", core.block(), "--json" }).windows) do
       items[i] = { id = window.window_id, title = window.label, subtitle = "Tab " .. i }
     end
-    pick({ title = "Rex windows", items = items }, function(id)
+    M.pick({ title = "Rex windows", items = items }, function(id)
       core.call({ "focus", "-s", core.block(), id })
     end)
   end)
@@ -137,7 +137,7 @@ function M.setup(opts)
     for i, name in ipairs(vim.fn.getcompletion("rex-", "color")) do
       items[i] = { id = name, title = name }
     end
-    pick({ title = "Neovim colors", items = items }, function(name)
+    M.pick({ title = "Neovim colors", items = items }, function(name)
       vim.cmd.colorscheme(name)
     end)
   end)

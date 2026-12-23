@@ -1,7 +1,8 @@
 local core = require("rex.core")
 local theme = require("rex.theme")
 local M = { load = theme.load, action = core.action, notify = core.notify, send = core.send }
-local modules = { "pickers", "titles", "activity", "tasks", "repl", "agent", "editor", "workspace" }
+local modules =
+  { "pickers", "titles", "activity", "tasks", "repl", "agent", "editor", "workspace", "palette" }
 
 function M.is_available()
   return vim.fn.executable("rex") == 1 and (pcall(core.block))
@@ -24,6 +25,10 @@ function M.setup(opts)
       require("rex." .. name).setup(config == true and {} or config)
     end
   end
+end
+
+function M.pick(name)
+  return require("rex.palette").pick(name)
 end
 
 M.pane = {}
