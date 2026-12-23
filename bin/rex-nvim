@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Route a single file. Leave flags, stdin, and multi-file edits to Neovim.
+if [[ $# != 1 || $1 == [-+]* || -z $REX_BLOCK ]]; then
+  exec nvim "$@"
+fi
+
+file=$1
+line=1
+col=1
+if [[ ! -e $file && $file =~ ^(.+):([0-9]+):([0-9]+)$ ]]; then
+  file=${BASH_REMATCH[1]} line=${BASH_REMATCH[2]} col=${BASH_REMATCH[3]}
+elif [[ ! -e $file && $file =~ ^(.+):([0-9]+)$ ]]; then
+  file=${BASH_REMATCH[1]} line=${BASH_REMATCH[2]}
+fi
+
+root=$(dirname "$(realpath "$0")")/..
+if nvim -l "$root/lua/rex/editor.lua" "$file" "$line" "$col"; then
+  exit 0
+fi
+exec nvim "+call cursor($line,$col)" -- "$file"
