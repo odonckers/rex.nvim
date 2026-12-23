@@ -25,6 +25,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 "https://github.com/neovim/neovim/releases/download/$VERSION/nvim-linux-x86_64.tar.gz" | tar -xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+      - run: command -v rg || sudo apt-get install -y ripgrep
       - name: Run headless tests
         run: |
           for test in tests/*.lua; do

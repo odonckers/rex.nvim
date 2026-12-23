@@ -17,12 +17,12 @@ Add this to your `init.lua`. If you already call `vim.pack.add`, put the plugin 
 
 ```lua
 vim.pack.add({
-  { src = "https://github.com/odonckers/rex.nvim", version = vim.version.range("^0.2.0") },
+  { src = "https://github.com/odonckers/rex.nvim", version = vim.version.range("^0.3.0") },
 })
 vim.cmd.colorscheme("rex-system")
 ```
 
-Restart Neovim and confirm the installation. Run `:lua vim.pack.update({ "rex.nvim" })` to check for newer 0.2.x releases.
+Restart Neovim and confirm the installation. Run `:lua vim.pack.update({ "rex.nvim" })` to check for newer 0.3.x releases.
 
 ### lazy.nvim
 
@@ -31,7 +31,7 @@ Add this spec to your plugin list.
 ```lua
 {
   "odonckers/rex.nvim",
-  version = "^0.2.0",
+  version = "^0.3.0",
   lazy = false,
   priority = 1000,
   config = function()
@@ -85,6 +85,52 @@ dofile(os.getenv("HOME") .. "/.local/share/nvim/site/pack/core/opt/rex.nvim/rex/
 Run `rex config check` and then `rex config reload`. Without the action, custom prompts fall back to your existing Neovim UI.
 
 To also use Rex for plugins that call `vim.ui.select` or `vim.ui.input`, set `pickers = { select = true, input = true }`. Both overrides are opt-in. Rex can show [custom prompts](https://www.superlogical.com/rex/docs/customize/custom-ui) on multiple connected clients. Leave the overrides off for private prompts. Inputs with completion or highlighting stay in Neovim.
+
+### Neovim in the Rex command palette
+
+Load [the Rex action](rex/prompt.lua) as above, then enable `palette = true` in Neovim or use `integrations = true`. Open the Rex command palette with Neovim focused and search for **Neovim**. You can open files, switch buffers, search for symbols, review diagnostics, format the document, run tasks, and save or restore a workspace. **Run Task** also needs the tasks module.
+
+The actions use Neovim RPC in the foreground pane. Both programs need access to the same local Neovim state directory. The actions remain visible in other panes and reject calls outside Neovim.
+
+To use your own mappings, pass a source name to `require("rex").pick`.
+
+```lua
+local rex = require("rex")
+if rex.is_available() then
+  vim.keymap.set("n", "<leader><leader>", function() rex.pick("files") end)
+  vim.keymap.set("n", "<leader>/", function() rex.pick("grep") end)
+  vim.keymap.set("n", "<leader>bb", function() rex.pick("buffers") end)
+  vim.keymap.set("n", "<leader>r", function() rex.pick("resume") end)
+end
+```
+
+Other sources include `marks`, `oldfiles`, `diagnostics`, `symbols`, `workspace_symbols` and `references`. Symbol and reference searches use the attached language server. Resume reopens a source and repeats the last grep query. Rex does not return the text typed into its list filter.
+
+File and content searches use `rg` in Neovim's working directory. Type a pattern like `setup --*.lua` to limit matches by file type. Rex filters a fixed list of up to 2,000 rows. Set `palette.fallback` to send larger project searches to another picker. This example also makes `rex.pick("live_grep")` available for interactive previews.
+
+```lua
+require("rex").setup({
+  pickers = { select = true },
+  palette = {
+    fallback = function(name, query)
+      local fzf = require("fzf-lua")
+      if name == "grep" or name == "live_grep" then
+        return fzf.live_grep({ search = query })
+      end
+      return fzf[name]()
+    end,
+  },
+})
+```
+
+For plugin-specific actions, pass extra names to the Rex script and register the corresponding callbacks in Neovim. For example, replace the `dofile` line in Rex with the following.
+
+```lua
+local register = assert(loadfile("/path/to/rex.nvim/rex/prompt.lua"))
+register({ test = "Run Nearest Test" })
+```
+
+Set `palette.actions.test` to `function() require("neotest").run.run() end` in Neovim. The same table can override built-in actions such as `format`.
 
 ### Commands by module
 
